@@ -1,0 +1,16 @@
+﻿{
+  "name": "学习打卡",
+  "short_name": "学习打卡",
+  "description": "照片打卡 · 学习次数与时长统计 · 两人共用",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f9",
+  "theme_color": "#2b6cf6",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
