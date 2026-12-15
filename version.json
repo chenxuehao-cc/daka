@@ -1,5 +1,5 @@
 ﻿{
-  "version": "5.3.2",
+  "version": "5.3.3",
   "date": "2026-12-15",
-  "note": "云同步字段改名：user -> uid（user 是 PostgreSQL 保留字）"
+  "note": "修复分享链接为空的问题：改为应用内复制弹层，iOS 也能正常复制"
 }

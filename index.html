@@ -539,6 +539,27 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
   </div>
 </div>
 
+<!-- 分享配置链接 -->
+<div class="sheet" id="shareSheet">
+  <div class="box">
+    <h3>发给伴侣的链接</h3>
+    <p style="font-size:12.5px;color:#6d7889;margin:0 0 8px">
+      她打开这个链接，App 会自动配好云同步，不用填任何东西。
+    </p>
+    <textarea id="shareText" readonly rows="4"
+      style="width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);
+      background:#f7f9fd;font-size:12px;line-height:1.4;word-break:break-all;
+      -webkit-user-select:all;user-select:all"></textarea>
+    <p id="shareTip" style="font-size:12px;color:#12a25c;margin:8px 0 0;min-height:18px">
+      点下面按钮复制，或长按上面的文字手动复制
+    </p>
+    <div class="row2">
+      <button id="shareClose">关闭</button>
+      <button class="pri" id="shareCopy">复制链接</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* ================= 基础 ================= */
 const $ = s => document.querySelector(s);
@@ -548,7 +569,7 @@ const fmtClock = s => `${pad2(Math.floor(s/3600))}:${pad2(Math.floor(s%3600/60))
 const fmtDur = s => s >= 3600 ? (s/3600).toFixed(1) + " 小时" : Math.round(s/60) + " 分钟";
 const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
 const todayKey = () => dayKey(Date.now());
-const VERSION = "5.3.2";
+const VERSION = "5.3.3";
 const DEFAULT_SUBS = [
   ["六级", "电路", "电机学", "电力系统分析", "继电保护", "发电厂电气", "高电压", "电力电子", "国网", "秋招", "其他"],
   ["英语", "中医基础理论", "针灸学", "推拿学", "经络腧穴学", "中医内科学", "人体解剖学", "执业医师", "其他"]
@@ -1168,6 +1189,7 @@ $("#subSave").onclick = () => {
 
 /* 同步设置 */
 function paintSync(){
+  if (typeof paintVersion === "function") paintVersion();
   const t = $("#syncTag"), m = modeName();
   if (m === "cloud" || m === "lan") { t.textContent = m === "cloud" ? "云同步" : "已同步";
     t.style.background = "#e7f7ee"; t.style.color = "#12a25c"; }
@@ -1218,16 +1240,51 @@ $("#sbOff").onclick = async () => {
   $("#sbUrl").value = ""; $("#sbKey").value = "";
   paintSync(); sbMsg("已关闭云同步"); await refreshAll();
 };
-$("#shareBtn").onclick = async () => {
-  let link = "";
-  if (isCloud()) link = location.origin + location.pathname +
+/* 把同步配置打包成链接：失败也能看到、能手动选中复制 */
+function buildShareLink(){
+  if (isCloud()) return location.origin + location.pathname +
     "?sb=" + encodeURIComponent(sbUrl()) + "&key=" + encodeURIComponent(sbKey());
-  else if (isLan()) link = srvUrl();
-  else return alert("当前是本地模式，没有可分享的同步配置。");
-  try { await navigator.clipboard.writeText(link);
-        alert("已复制，发给伴侣即可：\n\n" + link + "\n\n她打开后会自动配好同步。"); }
-  catch (e) { prompt("复制下面这段发给伴侣：", link); }
+  if (isLan()) return srvUrl();
+  return "";
+}
+function copyText(text){
+  return new Promise(res => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => res(true)).catch(() => res(false));
+      return;
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      res(!!ok);
+    } catch (e) { res(false); }
+  });
+}
+$("#shareBtn").onclick = () => {
+  const link = buildShareLink();
+  if (!link) {
+    alert("当前是本地模式，没有可分享的同步配置。\n请先填写云同步地址和 key 并点「启用云同步」。");
+    return;
+  }
+  $("#shareText").value = link;
+  $("#shareSheet").classList.add("on");
+  setTimeout(() => { const t = $("#shareText"); t.focus(); t.select(); }, 120);
 };
+$("#shareCopy").onclick = async () => {
+  const t = $("#shareText");
+  t.focus(); t.select();
+  const ok = await copyText(t.value);
+  $("#shareTip").textContent = ok ? "✅ 已复制，去微信粘贴发给伴侣"
+                                  : "自动复制失败，请长按上面的文字手动全选复制";
+};
+$("#shareClose").onclick = () => $("#shareSheet").classList.remove("on");
 
 /* ================= 外观 ================= */
 function loadTheme(){
@@ -1365,7 +1422,13 @@ async function checkVersion(){
 }
 $("#updBar").onclick = () => { if (confirm("更新到最新版？打卡数据不会丢失。")) doUpdate(); };
 
-if ($("#verTxt")) $("#verTxt").textContent = VERSION + "（" + (modeName() === "cloud" ? "云同步" : modeName() === "lan" ? "局域网" : "本地") + "）";
+function paintVersion(){
+  const el = $("#verTxt");
+  if (!el) return;
+  const m = modeName();
+  el.textContent = VERSION + "（" + (m === "cloud" ? "云同步" : m === "lan" ? "局域网" : "本地") + "）";
+}
+paintVersion();
 $("#updBtn").onclick = async () => {
   if (!confirm("将清除离线缓存并重新加载最新版（打卡数据不会丢）。继续？")) return;
   doUpdate();
