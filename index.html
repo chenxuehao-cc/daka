@@ -341,8 +341,8 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
     </div>
     <div class="chips" id="filters">
       <button class="chip" data-f="all">全部</button>
-      <button class="chip on" data-f="0">只看我</button>
-      <button class="chip" data-f="1">只看伴侣</button>
+      <button class="chip on" data-f="me">只看我</button>
+      <button class="chip" data-f="partner">只看伴侣</button>
       <button class="chip" data-f="week">本周</button>
     </div>
     <div class="card"><div id="allList"></div></div>
@@ -444,6 +444,13 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
 
     <div class="card">
       <div class="pad">
+        <div class="field">
+          <label>这台手机是谁（决定谁是「我」）</label>
+          <div class="seg" id="meSeg">
+            <button data-me="0" class="on">甲</button>
+            <button data-me="1">乙</button>
+          </div>
+        </div>
         <div class="field"><label>我的名字</label><input id="nameA" maxlength="12"></div>
         <div class="field"><label>伴侣名字</label><input id="nameB" maxlength="12"></div>
         <div class="row2" style="margin-top:0">
@@ -484,6 +491,7 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
           <button id="cacheBtn">清除缓存</button>
         </div>
         <p class="hint" id="updStat" style="margin:6px 0 0">点「检查更新」看看有没有新版本</p>
+        <button class="btn" id="diagBtn">同步诊断（看不到对方时点这里）</button>
         <button class="btn" id="shareBtn" style="border-color:#bcd7ff;color:#1a5fd0">复制给伴侣的链接（她点开即配好）</button>
         <button class="btn" id="expBtn">导出备份（JSON 文件）</button>
         <button class="btn" id="impBtn">导入备份</button>
@@ -543,6 +551,20 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
   </div>
 </div>
 
+<!-- 首次使用：选择这台手机是谁 -->
+<div class="sheet" id="whoSheet">
+  <div class="box">
+    <h3>这台手机是谁的？</h3>
+    <p style="font-size:12.5px;color:#6d7889;margin:0 0 12px">
+      选你自己。之后这台手机上「我」就是你，「伴侣」就是对方。
+    </p>
+    <div class="row2" style="margin-top:0">
+      <button id="whoA">甲</button>
+      <button id="whoB">乙</button>
+    </div>
+  </div>
+</div>
+
 <!-- 分享配置链接 -->
 <div class="sheet" id="shareSheet">
   <div class="box">
@@ -573,7 +595,7 @@ const fmtClock = s => `${pad2(Math.floor(s/3600))}:${pad2(Math.floor(s%3600/60))
 const fmtDur = s => s >= 3600 ? (s/3600).toFixed(1) + " 小时" : Math.round(s/60) + " 分钟";
 const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
 const todayKey = () => dayKey(Date.now());
-const VERSION = "5.3.4";
+const VERSION = "5.4.1";
 const DEFAULT_SUBS = [
   ["六级", "电路", "电机学", "电力系统分析", "继电保护", "发电厂电气", "高电压", "电力电子", "国网", "秋招", "其他"],
   ["英语", "中医基础理论", "针灸学", "推拿学", "经络腧穴学", "中医内科学", "人体解剖学", "执业医师", "其他"]
@@ -581,7 +603,23 @@ const DEFAULT_SUBS = [
 let SUBS = JSON.parse(localStorage.getItem("daka_subs") || "null") || DEFAULT_SUBS;
 const subsOf = u => (SUBS[u] && SUBS[u].length ? SUBS[u] : DEFAULT_SUBS[u]);
 
-let CUR = +(localStorage.getItem("daka_cur") || 0);
+/* 这台手机的主人：决定默认进入谁的空间 */
+const ME_KEY = "daka_me";
+function getMe(){
+  const v = localStorage.getItem(ME_KEY);
+  return v === null ? 0 : (+v);
+}
+function setMe(u){
+  localStorage.setItem(ME_KEY, +u);
+  CUR = +u;
+  localStorage.setItem("daka_cur", CUR);
+  $$("#who button").forEach(x => x.classList.toggle("on", +x.dataset.u === CUR));
+  renderHome(); renderList(); renderStat(); renderPlan();
+}
+let CUR = (() => {
+  const c = localStorage.getItem("daka_cur");
+  return c === null ? getMe() : +c;
+})();
 const NAMES = JSON.parse(localStorage.getItem("daka_names") || '["陈学浩","殷璐"]');
 /* 老版本存的是「我 / 队友」，自动升级成真实姓名 */
 if (NAMES[0] === "我" && NAMES[1] === "队友") {
@@ -816,7 +854,7 @@ function renderHome(){
 }
 
 /* ================= 渲染：记录 ================= */
-let filter = "0";
+let filter = "me";
 function recHTML(r){
   const d = new Date(r.t1);
   const img = r.img ? `<img class="thumb" src="${r.img}">` : `<div class="thumb empty">无照片</div>`;
@@ -831,7 +869,8 @@ function recHTML(r){
 }
 function renderList(){
   let arr = RECS.slice().sort((a, b) => b.t1 - a.t1);
-  if (filter === "0" || filter === "1") arr = arr.filter(r => r.user === +filter);
+  if (filter === "me") arr = arr.filter(r => r.user === CUR);
+  if (filter === "partner") arr = arr.filter(r => r.user === (1 - CUR));
   if (filter === "week") {
     const lim = Date.now() - 7 * 864e5;
     arr = arr.filter(r => r.t1 >= lim);
@@ -848,31 +887,33 @@ let calDate = new Date();
 function minsOn(user, key){ return Math.round(sumOf(byDay(user, key)) / 60); }
 function renderStat(){
   const today = todayKey();
-  const a = minsOn(0, today), b = minsOn(1, today);
-  const pa = Math.min(100, Math.round(a / (GOALS[0] || 60) * 100));
-  const pb = Math.min(100, Math.round(b / (GOALS[1] || 60) * 100));
+  const ME = CUR, PA = 1 - CUR;               /* 相对身份：本机主人 / 伴侣 */
+  const a = minsOn(ME, today), b = minsOn(PA, today);
+  const pa = Math.min(100, Math.round(a / (GOALS[ME] || 60) * 100));
+  const pb = Math.min(100, Math.round(b / (GOALS[PA] || 60) * 100));
   $("#ringA").style.background = `conic-gradient(var(--a) ${pa * 3.6}deg,#eef2f8 0deg)`;
   $("#ringB").style.background = `conic-gradient(var(--b) ${pb * 3.6}deg,#eef2f8 0deg)`;
   $("#ringAP").textContent = pa + "%";
   $("#ringBP").textContent = pb + "%";
-  $("#ringAL").textContent = NAMES[0];
-  $("#ringBL").textContent = NAMES[1];
-  $("#goalLine").textContent = `今日目标：${NAMES[0]} ${GOALS[0]} 分钟 / ${NAMES[1]} ${GOALS[1]} 分钟`;
+  $("#ringAL").textContent = "我 · " + NAMES[ME];
+  $("#ringBL").textContent = "伴侣 · " + NAMES[PA];
+  $("#goalLine").textContent =
+    `今日目标：我 ${GOALS[ME]} 分钟 / 伴侣 ${GOALS[PA]} 分钟`;
 
-  const A = RECS.filter(r => r.user === 0), B = RECS.filter(r => r.user === 1);
+  const A = RECS.filter(r => r.user === ME), B = RECS.filter(r => r.user === PA);
   const sa = sumOf(A), sb = sumOf(B), total = Math.max(1, sa + sb);
   $("#barA").style.width = (sa / total * 100) + "%";
   $("#barB").style.width = (sb / total * 100) + "%";
   $("#vA").textContent = Math.round(sa / 60) + " 分钟";
   $("#vB").textContent = Math.round(sb / 60) + " 分钟";
-  $("#streakA").textContent = streak(0);
-  $("#streakB").textContent = streak(1);
+  $("#streakA").textContent = streak(ME);
+  $("#streakB").textContent = streak(PA);
 
   const fmtH = s => (s / 3600).toFixed(1);
   if ($("#totalLine")) {
     $("#totalLine").innerHTML =
-      `累计学习：<b>${NAMES[0]}</b> ${fmtH(sa)} 小时（${A.length} 次）　·　` +
-      `<b>${NAMES[1]}</b> ${fmtH(sb)} 小时（${B.length} 次）`;
+      `累计学习：<b>我</b> ${fmtH(sa)} 小时（${A.length} 次）　·　` +
+      `<b>伴侣</b> ${fmtH(sb)} 小时（${B.length} 次）`;
   }
 
   renderCalendar();
@@ -1003,6 +1044,16 @@ function renderPlan(){
 }
 function savePlans(){ localStorage.setItem("daka_plans", JSON.stringify(PLANS)); }
 
+/* 首次使用：选这台手机是谁 */
+function askWho(){
+  if (localStorage.getItem(ME_KEY) !== null) return;
+  $("#whoA").textContent = NAMES[0] || "甲";
+  $("#whoB").textContent = NAMES[1] || "乙";
+  $("#whoSheet").classList.add("on");
+}
+$("#whoA").onclick = () => { setMe(0); paintMeForms(); $("#whoSheet").classList.remove("on"); };
+$("#whoB").onclick = () => { setMe(1); paintMeForms(); $("#whoSheet").classList.remove("on"); };
+
 /* ================= 事件 ================= */
 $("#photo").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -1037,20 +1088,29 @@ $("#saveSheet").onclick = async () => {
     const [y, m, d] = dv.split("-").map(Number);
     t1 = new Date(y, m - 1, d, 20, 0, 0).getTime();
   }
-  if (editingId) {
-    const patch = isCloud()
-      ? { sec: min * 60, note, sub: curSub, plan_id: pid || null, t1,
-          ...(pendingPhoto ? { img: pendingPhoto } : {}) }
-      : { sec: min * 60, note, sub: curSub, planId: pid || null, t1,
-          ...(pendingPhoto ? { img: pendingPhoto } : {}) };
-    await updateRec(editingId, patch);
-    editingId = null;
-  } else {
-    await addRec({ user: CUR, t1, sec: min * 60, note, sub: curSub,
-                   planId: pid || null, img: pendingPhoto || null });
+  const btn = $("#saveSheet");
+  btn.disabled = true; btn.textContent = "保存中…";
+  try {
+    if (editingId) {
+      const patch = isCloud()
+        ? { sec: min * 60, note, sub: curSub, plan_id: pid || null, t1,
+            ...(pendingPhoto ? { img: pendingPhoto } : {}) }
+        : { sec: min * 60, note, sub: curSub, planId: pid || null, t1,
+            ...(pendingPhoto ? { img: pendingPhoto } : {}) };
+      await updateRec(editingId, patch);
+      editingId = null;
+    } else {
+      await addRec({ user: CUR, t1, sec: min * 60, note, sub: curSub,
+                     planId: pid || null, img: pendingPhoto || null });
+    }
+    pendingPlanId = null;
+    closeSheet(); await refreshAll();
+  } catch (e) {
+    alert("保存失败：" + (e && e.message ? e.message : e) +
+          "\n\n请检查网络和云同步设置。记录没有保存，请重试。");
+  } finally {
+    btn.disabled = false; btn.textContent = "保存打卡";
   }
-  pendingPlanId = null;
-  closeSheet(); await refreshAll();
 };
 $("#btnStart").onclick = () => {
   if (startedAt) { stopTimer(); }
@@ -1065,6 +1125,7 @@ function switchUser(u){
   localStorage.setItem("daka_cur", CUR);
   $$("#who button").forEach(x => x.classList.toggle("on", +x.dataset.u === CUR));
   renderHome(); renderList(); renderStat(); renderPlan();
+  if (typeof paintMeForms === "function") paintMeForms();
   const pg = document.querySelector(".pg.on");
   if (pg) { pg.style.animation = "none"; void pg.offsetWidth; pg.style.animation = ""; }
 }
@@ -1154,40 +1215,56 @@ $("#planList").addEventListener("change", e => {
   if (p) { p.sub = sel.value; savePlans(); }
 });
 
-$("#nameA").value = NAMES[0]; $("#nameB").value = NAMES[1];
-$("#goalA").value = GOALS[0]; $("#goalB").value = GOALS[1];
-$("#nameA").onchange = e => { NAMES[0] = e.target.value.trim() || "我"; saveMeta(); };
-$("#nameB").onchange = e => { NAMES[1] = e.target.value.trim() || "伴侣"; saveMeta(); };
-$("#avSetA").onclick = () => pickAvatar(0);
-$("#avSetB").onclick = () => pickAvatar(1);
-$("#goalA").onchange = e => { GOALS[0] = Math.max(10, +e.target.value || 60); saveMeta(); };
-$("#goalB").onchange = e => { GOALS[1] = Math.max(10, +e.target.value || 60); saveMeta(); };
+/* ===== 这台手机的身份：表单按「我 / 伴侣」相对绑定 ===== */
+function paintMeForms(){
+  const ME = CUR, PA = 1 - CUR;
+  $$("#meSeg button").forEach(b => {
+    const u = +b.dataset.me;
+    b.textContent = NAMES[u] || (u ? "乙" : "甲");
+    b.classList.toggle("on", u === ME);
+  });
+  $("#nameA").value = NAMES[ME];
+  $("#nameB").value = NAMES[PA];
+  $("#goalA").value = GOALS[ME];
+  $("#goalB").value = GOALS[PA];
+  $("#subA").value = subsOf(ME).join("，");
+  $("#subB").value = subsOf(PA).join("，");
+}
+$("#meSeg").onclick = e => {
+  const b = e.target.closest("button[data-me]"); if (!b) return;
+  setMe(+b.dataset.me);
+  paintMeForms();
+};
+$("#nameA").onchange = e => { NAMES[CUR] = e.target.value.trim() || "我"; saveMeta(); paintMeForms(); };
+$("#nameB").onchange = e => { NAMES[1 - CUR] = e.target.value.trim() || "伴侣"; saveMeta(); paintMeForms(); };
+$("#avSetA").onclick = () => pickAvatar(CUR);
+$("#avSetB").onclick = () => pickAvatar(1 - CUR);
+$("#goalA").onchange = e => { GOALS[CUR] = Math.max(10, +e.target.value || 60); saveMeta(); };
+$("#goalB").onchange = e => { GOALS[1 - CUR] = Math.max(10, +e.target.value || 60); saveMeta(); };
 function saveMeta(){
   localStorage.setItem("daka_names", JSON.stringify(NAMES));
   localStorage.setItem("daka_goals", JSON.stringify(GOALS));
   paintWho();
-  renderHome(); renderList(); renderStat();
+  paintMeForms();
+  renderHome(); renderList(); renderStat(); renderPlan();
 }
 
-/* 顶部「我 / 队友」显示真实姓名 */
+/* 顶部按钮显示真实姓名 */
 function paintWho(){
   $$("#who button").forEach((b, i) => {
     b.textContent = NAMES[i] || (i ? "伴侣" : "我");
   });
 }
 
-/* 科目编辑 */
-$("#subA").value = subsOf(0).join("，");
-$("#subB").value = subsOf(1).join("，");
+/* 科目编辑（也是相对绑定） */
 $("#subSave").onclick = () => {
   const parse = s => s.split(/[，,、]/).map(x => x.trim()).filter(Boolean);
   const a = parse($("#subA").value), b = parse($("#subB").value);
-  SUBS[0] = a.length ? a : DEFAULT_SUBS[0];
-  SUBS[1] = b.length ? b : DEFAULT_SUBS[1];
+  SUBS[CUR] = a.length ? a : DEFAULT_SUBS[CUR];
+  SUBS[1 - CUR] = b.length ? b : DEFAULT_SUBS[1 - CUR];
   localStorage.setItem("daka_subs", JSON.stringify(SUBS));
-  $("#subA").value = SUBS[0].join("，");
-  $("#subB").value = SUBS[1].join("，");
-  renderStat();
+  paintMeForms();
+  renderStat(); renderPlan();
   alert("科目已保存");
 };
 
@@ -1483,6 +1560,36 @@ $("#cacheBtn").onclick = async () => {
   location.replace(location.pathname + "?v=" + Date.now());
 };
 
+/* ---------- 同步诊断 ---------- */
+$("#diagBtn").onclick = async () => {
+  const m = modeName();
+  const modeTxt = m === "cloud" ? "云同步" : m === "lan" ? "局域网" : "本地（不共享，别人看不到）";
+  let rows = [];
+  let err = "";
+  try { rows = await allRec(); } catch (e) { err = e.message || String(e); }
+  const c0 = rows.filter(r => r.user === 0).length;
+  const c1 = rows.filter(r => r.user === 1).length;
+  const last = rows.slice().sort((a, b) => b.t1 - a.t1).slice(0, 3)
+    .map(r => `${r.user === 0 ? NAMES[0] : NAMES[1]} ${new Date(r.t1).toLocaleString()}`)
+    .join("\n");
+  alert(
+    "【同步诊断】\n" +
+    "版本：" + VERSION + "\n" +
+    "模式：" + modeTxt + "\n" +
+    "我是：" + NAMES[CUR] + "（uid=" + CUR + "）\n" +
+    "服务器地址：" + (sbUrl() || srvUrl() || "未设置") + "\n" +
+    (err ? "读取失败：" + err + "\n" : "") +
+    "云端记录总数：" + rows.length + " 条\n" +
+    "　" + NAMES[0] + "：" + c0 + " 条\n" +
+    "　" + NAMES[1] + "：" + c1 + " 条\n" +
+    (last ? "最近几条：\n" + last + "\n" : "") +
+    "\n判断方法：\n" +
+    "· 模式不是「云同步」→ 对方看不到\n" +
+    "· 「对方」那个名字下是 0 条 → 对方的卡没存到云端\n" +
+    "· 两个名字下都有数据 → 只是记录页筛选问题，点「全部」"
+  );
+};
+
 /* 备份 */
 $("#expBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ names: NAMES, goals: GOALS, plans: PLANS, recs: RECS }, null, 1)],
@@ -1527,7 +1634,7 @@ $("#clrBtn").onclick = async () => {
     try { const r = await fetch(location.origin + "/api/ping", { cache: "no-store" });
           if (r.ok) localStorage.setItem("daka_server", location.origin); } catch (e) {}
   }
-  loadTimer(); paintSync(); paintWho();
+  loadTimer(); paintSync(); paintWho(); paintMeForms(); askWho();
   try { await refreshAll(); }
   catch (e) {
     srvMsg("同步失败：" + e.message);
