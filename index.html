@@ -192,7 +192,7 @@ body.dark .card{border-color:#232b37}
 .hero>*{position:relative;z-index:1}
 .avatar{width:76px;height:76px;font-size:28px;background-size:cover;background-position:center;
   box-shadow:0 4px 14px rgba(16,32,64,.12)}
-.avwrap{position:relative;display:inline-block;margin:2px auto 8px}
+.avwrap{position:relative;display:inline-block;margin:2px auto 8px;cursor:pointer}
 .avwrap .avatar{margin:0}
 .cam{position:absolute;right:-2px;bottom:0;width:26px;height:26px;border-radius:50%;background:#fff;
   display:flex;align-items:center;justify-content:center;font-size:13px;
@@ -399,10 +399,11 @@ nav button.on::after{display:none}
   <section class="pg on" id="pg-home">
     <div class="card">
       <div class="hero">
-        <div class="avwrap">
+        <label class="avwrap" id="avWrap" for="avFileHome">
           <div class="avatar a0" id="av">我</div>
-          <span class="cam" id="avCam">+</span>
-        </div>
+          <span class="cam">+</span>
+        </label>
+        <input id="avFileHome" type="file" accept="image/*" style="display:none">
         <div class="nm" id="nm">我</div>
         <div class="today">
           <div><b id="tCnt">0</b><span>今日次数</span></div>
@@ -601,9 +602,11 @@ nav button.on::after{display:none}
         <div class="field"><label>我的名字</label><input id="nameA" maxlength="12"></div>
         <div class="field"><label>伴侣名字</label><input id="nameB" maxlength="12"></div>
         <div class="row2" style="margin-top:0">
-          <button id="avSetA">换我的头像</button>
-          <button id="avSetB">换伴侣头像</button>
+          <label for="avFileA" id="avSetA" class="btn" style="margin:0;text-align:center;line-height:1.2;padding:12px">换我的头像</label>
+          <label for="avFileB" id="avSetB" class="btn" style="margin:0;text-align:center;line-height:1.2;padding:12px">换伴侣头像</label>
         </div>
+        <input id="avFileA" type="file" accept="image/*" style="display:none">
+        <input id="avFileB" type="file" accept="image/*" style="display:none">
         <div class="field"><label>我的每日目标（分钟）</label><input id="goalA" type="number" min="10" step="10"></div>
         <div class="field"><label>伴侣每日目标（分钟）</label><input id="goalB" type="number" min="10" step="10"></div>
         <div class="field"><label>我的科目（逗号分隔）</label>
@@ -789,7 +792,7 @@ const fmtClock = s => `${pad2(Math.floor(s/3600))}:${pad2(Math.floor(s%3600/60))
 const fmtDur = s => s >= 3600 ? (s/3600).toFixed(1) + " 小时" : Math.round(s/60) + " 分钟";
 const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
 const todayKey = () => dayKey(Date.now());
-const VERSION = "6.1.0";
+const VERSION = "6.1.1";
 const DEFAULT_SUBS = [
   ["六级", "电路", "电机学", "电力系统分析", "继电保护", "发电厂电气", "高电压", "电力电子", "国网", "秋招", "其他"],
   ["英语", "中医基础理论", "针灸学", "推拿学", "经络腧穴学", "中医内科学", "人体解剖学", "执业医师", "其他"]
@@ -1520,8 +1523,12 @@ $("#meSeg").onclick = e => {
 };
 $("#nameA").onchange = e => { NAMES[CUR] = e.target.value.trim() || "我"; saveMeta(); paintMeForms(); };
 $("#nameB").onchange = e => { NAMES[1 - CUR] = e.target.value.trim() || "伴侣"; saveMeta(); paintMeForms(); };
-$("#avSetA").onclick = () => pickAvatar(CUR);
-$("#avSetB").onclick = () => pickAvatar(1 - CUR);
+$("#avSetA").onclick = () => { avTarget = CUR; };
+$("#avSetB").onclick = () => { avTarget = 1 - CUR; };
+$("#avWrap").onclick = () => { avTarget = CUR; };
+$("#avFileHome").onchange = e => { avTarget = CUR; handleAvFile(e.target.files && e.target.files[0]); e.target.value = ""; };
+$("#avFileA").onchange = e => { const u = avTarget; avTarget = u; handleAvFile(e.target.files && e.target.files[0], u); e.target.value = ""; };
+$("#avFileB").onchange = e => { const u = avTarget; handleAvFile(e.target.files && e.target.files[0], u); e.target.value = ""; };
 $("#goalA").onchange = e => { GOALS[CUR] = Math.max(10, +e.target.value || 60); saveMeta(); };
 $("#goalB").onchange = e => { GOALS[1 - CUR] = Math.max(10, +e.target.value || 60); saveMeta(); };
 function saveMeta(){
@@ -1712,15 +1719,39 @@ function paintAvatar(){
   else { el.style.backgroundImage = ""; el.textContent = (NAMES[CUR] || "我").slice(0, 1); }
 }
 function saveAvs(){ localStorage.setItem("daka_av", JSON.stringify(AVS)); }
+function readDataURL(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(file);
+  });
+}
+let avTarget = 0;
+async function handleAvFile(f, target){
+  if (!f) return;
+  const u = (target === 0 || target === 1) ? target : (avTarget === 1 ? 1 : 0);
+  let url = null;
+  try { url = await compressSquare(f, 240, 0.85); } catch (e) { url = null; }
+  if (!url) { try { url = await readDataURL(f); } catch (e) { url = null; } }
+  if (!url) { alert("读取图片失败，换一张试试（建议用相册里的 JPG/PNG）"); return; }
+  AVS[u] = url; saveAvs();
+  paintAvatar();
+  alert("头像已更新");
+}
 function pickAvatar(u){
+  avTarget = u;
   const inp = document.createElement("input");
-  inp.type = "file"; inp.accept = "image/*";
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    const url = await compressSquare(f, 240, 0.8);
-    AVS[u] = url; saveAvs();
-    if (u === CUR) paintAvatar();
-    alert("头像已更新");
+  inp.type = "file";
+  inp.accept = "image/*";
+  inp.style.position = "fixed";
+  inp.style.left = "-9999px";
+  inp.style.opacity = "0";
+  document.body.appendChild(inp);
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    try { document.body.removeChild(inp); } catch (e) {}
+    handleAvFile(f, u);
   };
   inp.click();
 }
@@ -1742,7 +1773,6 @@ function compressSquare(file, size = 240, quality = 0.8){
     fr.onerror = rej; fr.readAsDataURL(file);
   });
 }
-if ($("#avCam")) $("#avCam").onclick = () => pickAvatar(CUR);
 if ($("#av")) $("#av").onclick = () => pickAvatar(CUR);
 
 /* 自动同步：轻量轮询（只拉文字，几 KB），发现变化才刷新；
