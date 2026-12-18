@@ -77,6 +77,14 @@ main{padding:12px}
 .rsub{font-size:11px;padding:1px 7px;border-radius:6px;background:#eef3ff;color:#2456a6}
 .rnote{font-size:12.5px;color:var(--sub);margin-top:2px;word-break:break-all}
 .rdur{font-size:13px;color:var(--ok);font-weight:600;margin-top:2px}
+.ractions{display:flex;gap:8px;margin-top:7px;flex-wrap:wrap}
+.mini{border:1px solid var(--line);background:#fbfcfe;color:#4a5568;font:inherit;font-size:11.5px;
+  padding:4px 10px;border-radius:8px}
+.mini:active{background:#eef3fb}
+.cmts{margin-top:6px;border-top:1px dashed #eef2f8;padding-top:5px}
+.cmt{font-size:12px;color:#4a5568;line-height:1.5;padding:1px 0}
+.cmt b{color:#2b6cf6;font-weight:600;margin-right:5px}
+.rec.other .rinfo{background:#fbfcfe;border-radius:10px;padding:6px 8px;margin:-6px -8px}
 .del{border:0;background:none;color:#c2cad8;font-size:18px;padding:0 2px;align-self:flex-start}
 /* 统计 */
 .ring{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px}
@@ -294,6 +302,8 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
       <button data-u="0" class="on">我</button>
       <button data-u="1">伴侣</button>
     </div>
+    <button id="hdrSet" aria-label="设置"
+      style="border:0;background:none;font-size:18px;padding:0 0 0 4px;color:#6d7889;line-height:1">⚙</button>
   </div>
 </header>
 
@@ -326,10 +336,47 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
         <span class="pv" id="pnVal">今日 0 次 · 0 分钟</span>
       </div>
     </div>
+    <div class="card" id="planCard">
+      <div class="pad" style="display:flex;align-items:center;padding-bottom:6px">
+        <b style="font-size:14px">计划</b>
+        <button id="planMore" style="margin-left:auto;border:0;background:none;color:#2b6cf6;font:inherit;font-size:12.5px">全部 ›</button>
+      </div>
+      <div id="planHome" style="padding:0 16px 14px"></div>
+    </div>
+
+    <div class="card" id="daysCard">
+      <div class="pad" style="display:flex;align-items:center;padding-bottom:6px">
+        <b style="font-size:14px">倒数日</b>
+        <button id="daysMore" style="margin-left:auto;border:0;background:none;color:#2b6cf6;font:inherit;font-size:12.5px">全部 ›</button>
+      </div>
+      <div id="daysHome" style="padding:0 16px 14px"></div>
+    </div>
+
     <div class="card">
       <div class="pad" style="padding-bottom:4px"><b style="font-size:14px">最近打卡</b></div>
       <div id="recent"></div>
     </div>
+  </section>
+
+  <!-- 倒数日（完整） -->
+  <section class="pg" id="pg-days">
+    <div class="card">
+      <div class="pad" style="display:flex;align-items:center;gap:8px">
+        <button id="daysBack" style="border:0;background:none;font-size:19px;padding:0 6px 0 0;color:#2b6cf6">‹</button>
+        <b style="font-size:15px">倒数日</b>
+      </div>
+      <div class="pad" style="padding-top:0">
+        <input id="dayTitle" placeholder="事件名称，如 国网一批笔试" maxlength="20"
+          style="width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:#fbfcfe;font-size:16px">
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="dayDate" type="date"
+            style="flex:1;padding:11px;border-radius:11px;border:1px solid var(--line);background:#fbfcfe;font-size:16px">
+          <button id="dayAdd" style="border:0;border-radius:11px;background:var(--a);color:#fff;font:inherit;font-size:14px;padding:0 18px">添加</button>
+        </div>
+      </div>
+      <div id="dayList"></div>
+    </div>
+    <p class="hint">倒数日保存在本机，可随备份一起导出。</p>
   </section>
 
   <!-- 记录 -->
@@ -404,7 +451,11 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
   <!-- 计划 -->
   <section class="pg" id="pg-plan">
     <div class="card">
-      <div class="tabs">
+      <div class="pad" style="display:flex;align-items:center;gap:8px">
+        <button id="planBack" style="border:0;background:none;font-size:19px;padding:0 6px 0 0;color:#2b6cf6">‹</button>
+        <b style="font-size:15px">计划</b>
+      </div>
+      <div class="tabs" style="padding-top:0">
         <button class="on" data-t="long">长期计划</button>
         <button data-t="short">短期计划</button>
       </div>
@@ -422,8 +473,47 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
     <p class="hint">长期计划放目标（如“六级 500+”“国网一批上岸”）；短期计划放本周要做的具体事，完成后打勾。</p>
   </section>
 
-  <!-- 我的 -->
+  <!-- 我的（个人资料） -->
   <section class="pg" id="pg-me">
+    <div class="card">
+      <div class="pad">
+        <div class="field">
+          <label>这台手机是谁</label>
+          <div class="seg" id="meSeg">
+            <button data-me="0" class="on">甲</button>
+            <button data-me="1">乙</button>
+          </div>
+        </div>
+        <div class="field"><label>我的名字</label><input id="nameA" maxlength="12"></div>
+        <div class="field"><label>伴侣名字</label><input id="nameB" maxlength="12"></div>
+        <div class="row2" style="margin-top:0">
+          <button id="avSetA">换我的头像</button>
+          <button id="avSetB">换伴侣头像</button>
+        </div>
+        <div class="field"><label>我的每日目标（分钟）</label><input id="goalA" type="number" min="10" step="10"></div>
+        <div class="field"><label>伴侣每日目标（分钟）</label><input id="goalB" type="number" min="10" step="10"></div>
+        <div class="field"><label>我的科目（逗号分隔）</label>
+          <textarea id="subA" rows="2"></textarea></div>
+        <div class="field"><label>伴侣的科目</label>
+          <textarea id="subB" rows="2"></textarea></div>
+        <button class="btn" id="subSave">保存科目</button>
+      </div>
+      <button class="btn" id="goSet" style="margin:0 16px 16px;width:calc(100% - 32px);border-color:#dbe6f7;color:#2b6cf6">
+        ⚙ 设置（外观 / 同步 / 备份 / 关于）
+      </button>
+    </div>
+    <p class="hint">照片与记录存在服务器或本机，建议定期在「设置」里导出备份。</p>
+  </section>
+
+  <!-- 设置 -->
+  <section class="pg" id="pg-set">
+    <div class="card">
+      <div class="pad" style="display:flex;align-items:center;gap:8px">
+        <button id="setBack" style="border:0;background:none;font-size:19px;padding:0 6px 0 0;color:#2b6cf6">‹</button>
+        <b style="font-size:15px">设置</b>
+      </div>
+    </div>
+
     <div class="card">
       <div class="pad">
         <b style="font-size:14px">外观</b>
@@ -444,64 +534,54 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
 
     <div class="card">
       <div class="pad">
-        <div class="field">
-          <label>这台手机是谁（决定谁是「我」）</label>
-          <div class="seg" id="meSeg">
-            <button data-me="0" class="on">甲</button>
-            <button data-me="1">乙</button>
-          </div>
-        </div>
-        <div class="field"><label>我的名字</label><input id="nameA" maxlength="12"></div>
-        <div class="field"><label>伴侣名字</label><input id="nameB" maxlength="12"></div>
-        <div class="row2" style="margin-top:0">
-          <button id="avSetA">换我的头像</button>
-          <button id="avSetB">换伴侣头像</button>
-        </div>
-        <div class="field"><label>我的每日目标（分钟）</label><input id="goalA" type="number" min="10" step="10"></div>
-        <div class="field"><label>伴侣每日目标（分钟）</label><input id="goalB" type="number" min="10" step="10"></div>
-        <div class="field"><label>我的科目（逗号分隔，可自己改）</label>
-          <textarea id="subA" rows="2"></textarea></div>
-        <div class="field"><label>伴侣的科目</label>
-          <textarea id="subB" rows="2"></textarea></div>
-        <button class="btn" id="subSave">保存科目</button>
-      </div>
-      <div class="pad" style="padding-top:0">
-        <div class="field"><label>同步服务器地址（留空 = 只存本机）</label>
-          <input id="srvUrl" placeholder="例如 http://192.168.1.5:8080"></div>
-        <div class="row2" style="margin-top:0">
-          <button id="srvTest">测试连接</button>
-          <button class="pri" id="srvSave">保存并同步</button>
-        </div>
-        <p class="hint" id="srvStat" style="margin:8px 0 0">当前：本地模式</p>
-
-        <div style="margin:16px 0 6px;font-weight:700;font-size:14px">云同步（任何网络都能用）</div>
-        <div class="field"><label>Supabase 项目地址</label><input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
-        <div class="field"><label>Supabase anon key</label><input id="sbKey" placeholder="eyJhbGciOi..."></div>
+        <b style="font-size:14px">云同步</b>
+        <div class="field" style="margin-top:10px"><label>Supabase 项目地址</label>
+          <input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
+        <div class="field"><label>Supabase anon key</label><input id="sbKey" placeholder="sb_publishable_..."></div>
         <div class="row2" style="margin-top:0">
           <button id="sbTest">测试云同步</button>
           <button class="pri" id="sbSave">启用云同步</button>
         </div>
         <button class="btn" id="sbOff" style="margin-top:8px">关闭云同步</button>
         <p class="hint" id="sbStat" style="margin:8px 0 0">当前：未启用</p>
+        <button class="btn" id="shareBtn" style="border-color:#bcd7ff;color:#1a5fd0">复制给伴侣的链接</button>
       </div>
-      <div class="pad" style="padding-top:0">
-        <p class="hint" style="margin:4px 0 6px">当前版本：<b id="verTxt">-</b></p>
+    </div>
+
+    <div class="card">
+      <div class="pad">
+        <b style="font-size:14px">局域网同步（备用）</b>
+        <div class="field" style="margin-top:10px"><label>服务器地址（留空 = 不用）</label>
+          <input id="srvUrl" placeholder="http://192.168.1.5:8080"></div>
+        <div class="row2" style="margin-top:0">
+          <button id="srvTest">测试连接</button>
+          <button class="pri" id="srvSave">保存</button>
+        </div>
+        <p class="hint" id="srvStat" style="margin:8px 0 0">当前：本地模式</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pad">
+        <b style="font-size:14px">数据</b>
+        <button class="btn" id="expBtn" style="margin-top:10px">导出备份（JSON）</button>
+        <button class="btn" id="impBtn">导入备份</button>
+        <button class="btn warn" id="clrBtn">清空所有记录</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pad">
+        <b style="font-size:14px">关于</b>
+        <p class="hint" style="margin:6px 0 8px">当前版本：<b id="verTxt">-</b></p>
         <div class="row2" style="margin-top:0">
           <button id="chkBtn" style="border-color:#bcd7ff;color:#1a5fd0">检查更新</button>
           <button id="cacheBtn">清除缓存</button>
         </div>
         <p class="hint" id="updStat" style="margin:6px 0 0">点「检查更新」看看有没有新版本</p>
-        <button class="btn" id="diagBtn">同步诊断（看不到对方时点这里）</button>
-        <button class="btn" id="shareBtn" style="border-color:#bcd7ff;color:#1a5fd0">复制给伴侣的链接（她点开即配好）</button>
-        <button class="btn" id="expBtn">导出备份（JSON 文件）</button>
-        <button class="btn" id="impBtn">导入备份</button>
-        <button class="btn warn" id="clrBtn">清空所有记录</button>
+        <button class="btn" id="diagBtn" style="margin-top:10px">同步诊断</button>
       </div>
     </div>
-    <p class="hint">
-      照片与记录存在服务器（云/局域网）或本机浏览器，请定期导出备份。<br>
-      添加桌面图标：iPhone Safari「分享 → 添加到主屏幕」，安卓 Chrome「菜单 → 添加到主屏幕」。
-    </p>
   </section>
 </main>
 
@@ -509,8 +589,7 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
   <button class="on" data-p="home"><span class="i">⏱</span>打卡</button>
   <button data-p="list"><span class="i">🖼</span>记录</button>
   <button data-p="stat"><span class="i">📊</span>统计</button>
-  <button data-p="plan"><span class="i">📌</span>计划</button>
-  <button data-p="me"><span class="i">⚙</span>我的</button>
+  <button data-p="me"><span class="i">👤</span>我的</button>
 </nav>
 
 <!-- 打卡弹层 -->
@@ -565,6 +644,21 @@ body.dark .item,body.dark .subrow,body.dark .cmp,body.dark .rec{border-color:#23
   </div>
 </div>
 
+<!-- 评论 -->
+<div class="sheet" id="cmtSheet">
+  <div class="box">
+    <h3>评论她的打卡</h3>
+    <div id="cmtList" style="font-size:13px;color:#4a5568;margin-bottom:10px;max-height:180px;overflow:auto"></div>
+    <div class="field">
+      <textarea id="cmtInput" rows="3" maxlength="60" placeholder="说点什么鼓励一下…"></textarea>
+    </div>
+    <div class="row2">
+      <button id="cmtCancel">取消</button>
+      <button class="pri" id="cmtSend">发送</button>
+    </div>
+  </div>
+</div>
+
 <!-- 分享配置链接 -->
 <div class="sheet" id="shareSheet">
   <div class="box">
@@ -595,7 +689,7 @@ const fmtClock = s => `${pad2(Math.floor(s/3600))}:${pad2(Math.floor(s%3600/60))
 const fmtDur = s => s >= 3600 ? (s/3600).toFixed(1) + " 小时" : Math.round(s/60) + " 分钟";
 const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
 const todayKey = () => dayKey(Date.now());
-const VERSION = "5.4.1";
+const VERSION = "5.5.1";
 const DEFAULT_SUBS = [
   ["六级", "电路", "电机学", "电力系统分析", "继电保护", "发电厂电气", "高电压", "电力电子", "国网", "秋招", "其他"],
   ["英语", "中医基础理论", "针灸学", "推拿学", "经络腧穴学", "中医内科学", "人体解剖学", "执业医师", "其他"]
@@ -691,9 +785,10 @@ async function sb(path, opts){
   return r.json();
 }
 const toRow = r => ({ uid: r.user, t1: r.t1, sec: r.sec, note: r.note || "",
-  sub: r.sub || "其他", img: r.img || null, plan_id: r.planId || null });
+  sub: r.sub || "其他", img: r.img || null, plan_id: r.planId || null,
+  cmts: r.cmts ? (typeof r.cmts === "string" ? r.cmts : JSON.stringify(r.cmts)) : null });
 const fromRow = o => ({ id: o.id, user: o.uid, t1: o.t1, sec: o.sec, note: o.note,
-  img: o.img, sub: o.sub || "其他", planId: o.plan_id || null });
+  img: o.img, sub: o.sub || "其他", planId: o.plan_id || null, cmts: o.cmts || null });
 
 const localUpdate = (id, patch) => new Promise((res, rej) => {
   const st = tx("readwrite");
@@ -724,7 +819,7 @@ const delRec = id => {
   return localDel(id);
 };
 const allRec = () => {
-  if (isCloud()) return sb("records?select=id,uid,t1,sec,note,img,sub,plan_id&order=t1.desc").then(a => a.map(fromRow));
+  if (isCloud()) return sb("records?select=id,uid,t1,sec,note,img,sub,plan_id,cmts&order=t1.desc").then(a => a.map(fromRow));
   if (isLan()) return api("/api/records").then(o => (o.records || []).map(r => ({ sub: "其他", planId: null, ...r })));
   return localAll();
 };
@@ -813,6 +908,7 @@ async function refreshAll(){
   RECS = await allRec();
   RECS.forEach(r => { if (!r.sub) r.sub = "其他"; });
   renderHome(); renderList(); renderStat(); renderPlan();
+  if (typeof renderDays === "function") renderDays();
 }
 function sumOf(list){ return list.reduce((a, b) => a + b.sec, 0); }
 function byDay(user, key){ return RECS.filter(r => r.user === user && dayKey(r.t1) === key); }
@@ -855,17 +951,35 @@ function renderHome(){
 
 /* ================= 渲染：记录 ================= */
 let filter = "me";
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function cmtsOf(r){
+  if (!r.cmts) return [];
+  if (Array.isArray(r.cmts)) return r.cmts;
+  try { const a = JSON.parse(r.cmts); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
 function recHTML(r){
   const d = new Date(r.t1);
+  const mine = r.user === CUR;
   const img = r.img ? `<img class="thumb" src="${r.img}">` : `<div class="thumb empty">无照片</div>`;
-  return `<div class="rec">${img}<div class="rinfo" data-re="${r.id}">
-    <div class="rtop"><b>${NAMES[r.user]}</b>
-      <span class="rsub">${r.sub || "其他"}</span>
+  const cmts = cmtsOf(r);
+  const cmtHtml = cmts.length ? `<div class="cmts">${cmts.map(c =>
+      `<div class="cmt"><b>${esc(NAMES[c.by] || "对方")}</b>${esc(c.text)}</div>`).join("")}</div>` : "";
+  return `<div class="rec${mine ? "" : " other"}">${img}<div class="rinfo" ${mine ? `data-re="${r.id}"` : ""}>
+    <div class="rtop"><b>${esc(NAMES[r.user])}</b>
+      <span class="rsub">${esc(r.sub || "其他")}</span>
       <span>${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</span></div>
     <div class="rdur">${fmtDur(r.sec)}</div>
-    ${r.note ? `<div class="rnote">${r.note}</div>` : ""}
-    <div class="redit" style="font-size:11px;color:#9aa6b8;margin-top:3px">点此修改</div>
-  </div><button class="del" data-id="${r.id}">×</button></div>`;
+    ${r.note ? `<div class="rnote">${esc(r.note)}</div>` : ""}
+    ${cmtHtml}
+    <div class="ractions">
+      ${mine
+        ? `<button class="mini" data-re="${r.id}">✎ 修改</button>`
+        : `<button class="mini" data-cm="${r.id}">💬 评论${cmts.length ? "（" + cmts.length + "）" : ""}</button>`}
+    </div>
+  </div>${mine ? `<button class="del" data-id="${r.id}">×</button>` : ""}</div>`;
 }
 function renderList(){
   let arr = RECS.slice().sort((a, b) => b.t1 - a.t1);
@@ -1039,8 +1153,32 @@ function renderPlan(){
   }).join("") : '<div class="empty-tip">📌<br>还没有计划<br>在上面添加一条吧</div>';
   $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === planTab));
   paintPlanSubs();
+  renderPlanHome();
   const sw = $("#planSwitch");
   if (sw) sw.onclick = () => switchUser(1 - CUR);
+}
+/* 首页卡片：显示进行中的计划（最多 3 条） */
+function renderPlanHome(){
+  const el = $("#planHome");
+  if (!el) return;
+  const mine = [...(PLANS.long || []), ...(PLANS.short || [])]
+    .filter(p => (p.user || 0) === CUR && !p.done);
+  if (!mine.length) {
+    el.innerHTML = '<div style="font-size:12.5px;color:#9aa6b8;padding:4px 0">还没有计划，点「全部」添加</div>';
+    return;
+  }
+  el.innerHTML = mine.slice(0, 3).map(p => {
+    const used = planInvested(p.id);
+    const pct = p.target ? Math.min(100, Math.round(used / p.target * 100)) : 0;
+    return `<div style="padding:6px 0">
+      <div style="display:flex;align-items:center;font-size:13.5px">
+        <span>${esc(p.text)}</span>
+        <span style="margin-left:auto;font-size:11.5px;color:#9aa6b8">${Math.round(used / 60)} 分钟</span>
+      </div>
+      ${p.target ? `<div style="height:4px;background:#eef2f8;border-radius:99px;margin-top:5px;overflow:hidden">
+        <i style="display:block;height:100%;width:${pct}%;background:var(--a)"></i></div>` : ""}
+    </div>`;
+  }).join("");
 }
 function savePlans(){ localStorage.setItem("daka_plans", JSON.stringify(PLANS)); }
 
@@ -1141,14 +1279,56 @@ $("#filters").onclick = e => {
 };
 $("main").addEventListener("click", async e => {
   const del = e.target.closest(".del");
-  if (del) { if (confirm("删除这条记录？")) { await delRec(+del.dataset.id); await refreshAll(); } return; }
+  if (del) {
+    const rid = +del.dataset.id;
+    const rec = RECS.find(r => r.id === rid);
+    if (!rec || rec.user !== CUR) { alert("只能删除自己的打卡"); return; }
+    if (confirm("删除这条记录？")) { await delRec(rid); await refreshAll(); }
+    return;
+  }
+  const cm = e.target.closest("[data-cm]");
+  if (cm) { openCmt(+cm.dataset.cm); return; }
   const ed = e.target.closest("[data-re]");
   if (ed) {
     const rid = +ed.dataset.re;
     const rec = RECS.find(r => r.id === rid);
-    if (rec) openSheet(0, "manual", null, rec);
+    if (!rec) return;
+    if (rec.user !== CUR) { alert("只能修改自己的打卡，对方的可以评论"); return; }
+    openSheet(0, "manual", null, rec);
   }
 });
+
+/* ---------- 评论 ---------- */
+let cmtRecId = null;
+function openCmt(id){
+  const rec = RECS.find(r => r.id === id);
+  if (!rec) return;
+  cmtRecId = id;
+  const list = cmtsOf(rec);
+  $("#cmtList").innerHTML = list.length
+    ? list.map(c => `<div style="padding:4px 0;border-bottom:1px dashed #eef2f8">
+        <b style="color:#2b6cf6">${esc(NAMES[c.by] || "对方")}</b>　${esc(c.text)}</div>`).join("")
+    : '<span style="color:#9aa6b8">还没有评论</span>';
+  $("#cmtInput").value = "";
+  $("#cmtSheet").classList.add("on");
+  setTimeout(() => $("#cmtInput").focus(), 150);
+}
+$("#cmtCancel").onclick = () => $("#cmtSheet").classList.remove("on");
+$("#cmtSend").onclick = async () => {
+  const t = $("#cmtInput").value.trim();
+  if (!t) return;
+  const rec = RECS.find(r => r.id === cmtRecId);
+  if (!rec) return;
+  if (rec.user === CUR) { alert("不能评论自己的打卡"); return; }
+  const list = cmtsOf(rec);
+  list.push({ by: CUR, text: t, ts: Date.now() });
+  const patch = { cmts: JSON.stringify(list) };
+  try {
+    await updateRec(rec.id, patch);
+    $("#cmtSheet").classList.remove("on");
+    await refreshAll();
+  } catch (e) { alert("评论发送失败：" + (e.message || e)); }
+};
 $$("nav button").forEach(b => b.onclick = () => {
   $$("nav button").forEach(x => x.classList.remove("on")); b.classList.add("on");
   $$(".pg").forEach(p => p.classList.remove("on"));
@@ -1626,6 +1806,77 @@ $("#clrBtn").onclick = async () => {
   for (const r of RECS) { try { await delRec(r.id); } catch (e) {} }
   await refreshAll();
 };
+
+/* ================= 倒数日 ================= */
+let DAYS = [];
+try { DAYS = JSON.parse(localStorage.getItem("daka_days") || "[]"); } catch (e) { DAYS = []; }
+function saveDays(){ localStorage.setItem("daka_days", JSON.stringify(DAYS)); }
+function dayLeft(dstr){
+  const t = new Date(dstr + "T00:00:00").getTime();
+  const n = new Date(); n.setHours(0, 0, 0, 0);
+  return Math.round((t - n.getTime()) / 864e5);
+}
+function dColor(n){ return n < 0 ? "#9aa6b8" : n <= 7 ? "#d03050" : "#2b6cf6"; }
+function dText(n){ return n < 0 ? "已过 " + (-n) + " 天" : n === 0 ? "就是今天" : "还有 " + n + " 天"; }
+function renderDays(){
+  const sorted = DAYS.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const up = sorted.filter(d => dayLeft(d.date) >= 0);
+  const home = (up.length ? up : sorted).slice(0, 2);
+  if ($("#daysHome")) {
+    $("#daysHome").innerHTML = home.length ? home.map(d => {
+      const n = dayLeft(d.date);
+      return `<div style="display:flex;align-items:center;padding:6px 0">
+        <span style="font-size:13.5px">${esc(d.title)}</span>
+        <span style="margin-left:auto;font-size:12.5px;font-weight:700;color:${dColor(n)}">${dText(n)}</span>
+      </div>`;
+    }).join("") : '<div style="font-size:12.5px;color:#9aa6b8;padding:4px 0">还没有倒数日，点「全部」添加</div>';
+  }
+  if ($("#dayList")) {
+    $("#dayList").innerHTML = sorted.length ? sorted.map(d => {
+      const n = dayLeft(d.date);
+      return `<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid #f1f4f9">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14.5px;font-weight:500">${esc(d.title)}</div>
+          <div style="font-size:11.5px;color:#9aa6b8;margin-top:2px">${d.date}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:20px;font-weight:800;line-height:1.1;color:${dColor(n)}">${Math.abs(n)}</div>
+          <div style="font-size:10.5px;color:#9aa6b8">${n < 0 ? "已过·天" : "天"}</div>
+        </div>
+        <button class="x" data-dd="${d.id}">×</button>
+      </div>`;
+    }).join("") : '<div class="empty-tip">📅<br>还没有倒数日</div>';
+  }
+}
+$("#dayAdd").onclick = () => {
+  const t = $("#dayTitle").value.trim(), dt = $("#dayDate").value;
+  if (!t) return alert("请输入事件名称");
+  if (!dt) return alert("请选择日期");
+  DAYS.push({ id: "d" + Date.now(), title: t, date: dt });
+  saveDays(); $("#dayTitle").value = ""; $("#dayDate").value = "";
+  renderDays();
+};
+$("#dayList").onclick = e => {
+  const b = e.target.closest("[data-dd]"); if (!b) return;
+  DAYS = DAYS.filter(d => d.id !== b.dataset.dd);
+  saveDays(); renderDays();
+};
+
+/* ================= 页面切换（设置 / 倒数日） ================= */
+function showPage(id){
+  $$(".pg").forEach(p => p.classList.remove("on"));
+  const pg = $("#pg-" + id);
+  if (pg) pg.classList.add("on");
+  $$("nav button").forEach(x => x.classList.remove("on"));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("#goSet").onclick = () => showPage("set");
+$("#hdrSet").onclick = () => showPage("set");
+$("#setBack").onclick = () => { showPage("me"); $$('nav button[data-p="me"]').forEach(b => b.classList.add("on")); };
+$("#daysMore").onclick = () => showPage("days");
+$("#planMore").onclick = () => showPage("plan");
+$("#planBack").onclick = () => { showPage("home"); $$('nav button[data-p="home"]').forEach(b => b.classList.add("on")); };
+$("#daysBack").onclick = () => { showPage("home"); $$('nav button[data-p="home"]').forEach(b => b.classList.add("on")); };
 
 /* ================= 启动 ================= */
 (async function init(){
